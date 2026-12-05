@@ -90,13 +90,20 @@ if fetch "$API?q=deaths&topics=Malaria&hitsPerPage=10" "$WORK/search-topics.json
     note "topics=Malaria top hit: $(jq -r '.results[0].title' "$WORK/search-topics.json")"
 fi
 
-section "Search API: no such thing as an empty result"
+section "Search API: no match is empty, a partial match is relaxed"
+# search-api.md: a query matching nothing comes back empty, while one where only
+# some words match comes back relaxed, flagged with closestMatches.
 EMPTY="$WORK/search-empty.json"
-if fetch "$API?q=zzzzqqqx+not+a+real+topic&hitsPerPage=5" "$EMPTY"; then
-    jq_true "the request succeeds rather than erroring" "$EMPTY" '.results | type == "array"'
-    jq_true "a nonsense query still returns hits" "$EMPTY" '.nbHits > 0'
-    jq_eq "the relaxed response is flagged with closestMatches" "$EMPTY" '.closestMatches' true
-    jq_eq "a relaxed response is a single page" "$EMPTY" '.nbPages' 1
+if fetch "$API?q=zzzzqqqx+qwertyuiop&hitsPerPage=5" "$EMPTY"; then
+    jq_true "a query matching nothing succeeds rather than erroring" "$EMPTY" '.results | type == "array"'
+    jq_eq "a query matching nothing returns no hits" "$EMPTY" '.nbHits' 0
+    jq_true "an empty response is not flagged with closestMatches" "$EMPTY" '.closestMatches != true'
+fi
+RELAXED="$WORK/search-relaxed.json"
+if fetch "$API?q=malaria+zzzzqqqx&hitsPerPage=5" "$RELAXED"; then
+    jq_true "a partly matching query still returns hits" "$RELAXED" '.nbHits > 0'
+    jq_eq "the relaxed response is flagged with closestMatches" "$RELAXED" '.closestMatches' true
+    jq_eq "a relaxed response is a single page" "$RELAXED" '.nbPages' 1
 fi
 
 section "Search API: words that are not the indicator narrow the search silently"
@@ -176,6 +183,7 @@ doc_contains "the reference lists every documented parameter" "$SEARCH_REF" '`pa
 doc_contains "the reference warns that resultType is not a parameter" "$SEARCH_REF" 'resultType'
 doc_contains "the search reference points at /api/search" "$SEARCH_REF" 'ourworldindata\.org/api/search'
 doc_contains "the search reference documents the closestMatches fallback" "$SEARCH_REF" 'closestMatches'
+doc_contains "the search reference says a query matching nothing comes back empty" "$SEARCH_REF" 'matches nothing comes back'
 doc_contains "the search reference documents the warnings field" "$SEARCH_REF" '`warnings`'
 doc_contains "the search reference says to keep years out of q" "$SEARCH_REF" 'Leave out years'
 doc_contains "the search reference says to keep filler words out of q" "$SEARCH_REF" 'Leave out words like data'
@@ -387,9 +395,15 @@ if fetch "$MDIM.csv?$MDIM_VIEW&religion=christians&indicator=share&useColumnShor
     csv_has_columns "a complete dimension set selects that view" \
         "$WORK/mdim.csv" entity code year share__religion_christians
 fi
-http_status "a partial dimension set fails" "$MDIM.csv?$MDIM_VIEW&religion=christians" 500
-http_status "an unknown dimension value fails" \
-    "$MDIM.csv?$MDIM_VIEW&religion=not_a_religion&indicator=share" 500
+if fetch "$MDIM.csv?$MDIM_VIEW&indicator=count_unrounded&useColumnShortNames=true" "$WORK/mdim-partial.csv"; then
+    # A dimension left out takes the default view's value (religion=any_religion).
+    csv_has_columns "a partial dimension set fills the rest from the default view" \
+        "$WORK/mdim-partial.csv" entity code year count_unrounded__religion_any_religion
+fi
+http_status "an unknown dimension value is a 404" \
+    "$MDIM.csv?$MDIM_VIEW&religion=not_a_religion&indicator=share" 404
+http_status "dimension values are case-sensitive" \
+    "$MDIM.csv?$MDIM_VIEW&religion=Christians&indicator=share" 404
 if fetch "$MDIM.csv?$MDIM_VIEW&metric=share" "$WORK/mdim-badname.csv"; then
     # The dangerous case: an unknown parameter NAME is ignored, so you get 200
     # and the default view rather than an error.
@@ -397,6 +411,8 @@ if fetch "$MDIM.csv?$MDIM_VIEW&metric=share" "$WORK/mdim-badname.csv"; then
         "$WORK/mdim-badname.csv" 'Entity,Code,Year,Share of the population who are religious'
 fi
 http_status "multi-dimensional charts have no .config.json" "$MDIM.config.json" 404
+doc_contains "data-api.md says only a wrong dimension value fails" "$DATA_REF" 'only a wrong value fails'
+doc_contains "data-api.md says a missing dimension takes the default view's value" "$DATA_REF" "takes the default view's value"
 
 section "Chart data API: explorer dimensions change the numbers"
 EXPLORER_DIMS="indicator=Population&Age=Total&Projection+scenario=None"

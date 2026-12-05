@@ -99,10 +99,18 @@ validate: ## Check spec conformance, both plugin manifests and marketplace regis
 	  echo "  x marketplace.json sets strict: false, which conflicts with plugin.json - drop the field"; \
 	  exit 1; \
 	else echo "  ok  no marketplace entry overrides plugin.json"; fi
+	@# Claude's directory refuses a version that ships an image or font the Claude
+	@# plugin does not use, and the only one it uses is the listing icon. ChatGPT's
+	@# manifest points at that same file rather than at images of its own.
+	@extra=$$(find $(PLUGIN) -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \
+	  -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.svg' -o -iname '*.ico' \
+	  -o -iname '*.woff*' -o -iname '*.ttf' -o -iname '*.otf' \) ! -path '$(PLUGIN)/.claude-plugin/icon.png'); \
+	if [ -n "$$extra" ]; then echo "$$extra"; echo "  x the image(s) above are not the listing icon - Claude's directory refuses them"; exit 1; \
+	else echo "  ok  the plugin ships no image but .claude-plugin/icon.png"; fi
 	@# The ChatGPT and Codex listing falls back to a generic icon when an interface
 	@# asset path does not resolve, which looks exactly like never having set one.
 	@fail=0; \
-	for path in $$(grep -oE '"\./assets/[^"]+"' $(PLUGIN)/plugin.json | tr -d '"'); do \
+	for path in $$(jq -r '.extensions["com.openai"].interface | .composerIcon, .logo | values' $(PLUGIN)/plugin.json); do \
 	  if [ ! -e "$(PLUGIN)/$$path" ]; then echo "  x plugin.json references $$path, which does not exist"; fail=1; fi; \
 	done; \
 	if [ $$fail -eq 0 ]; then echo "  ok  plugin.json asset paths resolve"; else exit 1; fi
@@ -245,7 +253,7 @@ zip: ## Package the plugin as an archive the Claude app can upload (ZIP=<path>)
 	@case "$(ZIP)" in /*) out="$(ZIP)";; *) out="$(CURDIR)/$(ZIP)";; esac; \
 	  stage=$$(mktemp -d) && \
 	  mkdir -p "$$stage/.claude-plugin" "$$(dirname "$$out")" && \
-	  cp $(PLUGIN)/.claude-plugin/plugin.json "$$stage/.claude-plugin/" && \
+	  cp $(PLUGIN)/.claude-plugin/plugin.json $(PLUGIN)/.claude-plugin/icon.png "$$stage/.claude-plugin/" && \
 	  cp -R $(PLUGIN)/skills "$$stage/skills" && \
 	  rm -f "$$out" && \
 	  (cd "$$stage" && zip -qr "$$out" . -x '*.DS_Store') && \
@@ -257,13 +265,15 @@ zip: ## Package the plugin as an archive the Claude app can upload (ZIP=<path>)
 
 zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_ZIP=<path>)
 	@# The portal takes the Agent Plugins layout: plugin.json at the root, skills/,
-	@# and the images the manifest names. It also requires a version, which
+	@# and the image the manifest names, which is Claude's listing icon - copied
+	@# without Claude's manifest beside it. It also requires a version, which
 	@# the repo leaves out on purpose (see AGENTS.md, Versioning), so only the copy
 	@# gets one.
 	@case "$(OPENAI_ZIP)" in /*) out="$(OPENAI_ZIP)";; *) out="$(CURDIR)/$(OPENAI_ZIP)";; esac; \
 	  stage=$$(mktemp -d) && \
-	  mkdir -p "$$(dirname "$$out")" && \
-	  cp -R $(PLUGIN)/skills $(PLUGIN)/assets "$$stage/" && \
+	  mkdir -p "$$(dirname "$$out")" "$$stage/.claude-plugin" && \
+	  cp -R $(PLUGIN)/skills "$$stage/" && \
+	  cp $(PLUGIN)/.claude-plugin/icon.png "$$stage/.claude-plugin/" && \
 	  jq --arg v "$(OPENAI_VERSION)" \
 	    '.version = $$v' \
 	    $(PLUGIN)/plugin.json > "$$stage/plugin.json" && \

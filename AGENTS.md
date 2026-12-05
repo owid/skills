@@ -24,8 +24,8 @@ plugins/owid/                     # the plugin: everything that ships, and nothi
 ├── skills/owid/SKILL.md          # the workflow and the rules (~150 lines, always loaded)
 ├── skills/owid/references/*.md   # one file per endpoint or topic, read when needed
 ├── .claude-plugin/plugin.json    # the plugin's Claude manifest; `claude plugin eval` needs it
-├── plugin.json                   # Agent Plugins manifest (ChatGPT, Codex)
-└── assets/                       # the icon and logo the ChatGPT/Codex listing shows
+├── .claude-plugin/icon.png       # the listing icon, for Claude's directory and ChatGPT/Codex alike
+└── plugin.json                   # Agent Plugins manifest (ChatGPT, Codex)
 evals/skills/<skill-name>/        # that skill's test cases and fixtures
 evals/                            # shared eval harness + playbook (evals/README.md)
 prompts/                          # tool-agnostic synthetic prompt library (prompts/README.md)
@@ -34,8 +34,10 @@ prompts/                          # tool-agnostic synthetic prompt library (prom
 **Everything under `plugins/owid/skills/<skill-name>/` ships to every user.** A skill
 directory is copied recursively into users' projects by the cross-agent
 installer, which has no ignore mechanism. Put only `SKILL.md` and the
-`references/`, `scripts/` or `assets/` the skill genuinely needs there. Evals
-live in a sibling `evals/skills/<skill-name>/` for exactly this reason; see
+`references/`, `scripts/` or `assets/` the skill genuinely needs there, and no
+images or fonts: Claude's directory refuses any but the listing icon, and `make
+validate` fails on them. Evals live in a sibling `evals/skills/<skill-name>/` for
+exactly this reason; see
 [evals/README.md](evals/README.md).
 
 ## Changing the skill
@@ -133,8 +135,8 @@ session loads.
 
 The Claude app takes neither route: its marketplaces serve a repo's default
 branch, and it has no local-path option, so a branch reaches it only as an
-upload. `make zip` writes an archive of the plugin - `.claude-plugin/plugin.json`
-and `skills/`, nothing else - to `~/Downloads`, for Customize > Plugins > + >
+upload. `make zip` writes an archive of the plugin - `.claude-plugin/plugin.json`,
+its icon and `skills/`, nothing else - to `~/Downloads`, for Customize > Plugins > + >
 Upload a plugin. Turn the installed `owid` plugin off while testing one, or both
 answer the same prompts. There is no ChatGPT equivalent to build: ChatGPT
 installs from marketplaces only, never from an archive, which is what `make
