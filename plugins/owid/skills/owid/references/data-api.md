@@ -216,10 +216,12 @@ Three things to know:
   or `explorerView` hit carries `queryParams` and a `url` that already selects
   that view; use either as it is (see [search-api.md](search-api.md)). There is
   no `.config.json` for a multi-dimensional chart to look them up in.
-- **On a multi-dimensional chart, anything wrong is a 500.** A missing dimension,
-  a misspelled dimension name — which leaves that dimension unset, so the set is
-  partial — and a value that does not exist all fail loudly. A parameter that is
-  not a dimension at all is ignored. This is the easy case: you see the failure.
+- **On a multi-dimensional chart, only a wrong value fails.** A value that does
+  not exist is a 404, and values are case-sensitive (`christians`, not
+  `Christians`). A missing dimension, or a misspelled dimension name, which
+  leaves that dimension unset, takes the default view's value instead, and a
+  parameter that is not a dimension is ignored. Both return 200 with a view you
+  did not ask for.
 - **On an explorer, everything wrong is silent.** A partial set, a wrong value
   and a misspelled parameter name all return 200 with the chart's default view —
   the wrong indicator, with no warning.
