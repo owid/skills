@@ -34,9 +34,11 @@ ZIP ?= $(HOME)/Downloads/owid-plugin.zip
 unexport ZIP
 
 # `make zip-openai` writes the upload for OpenAI's Plugins Directory. The portal
-# wants a version the repo does not carry; set a new one when you resubmit.
+# wants a version the repo does not carry. Each submission is tagged
+# openai-<version>, so the default is the patch after the newest such tag.
 OPENAI_ZIP ?= $(HOME)/Downloads/owid-openai-plugin.zip
-OPENAI_VERSION ?= 1.0.0
+OPENAI_LAST := $(shell git tag -l 'openai-*' --sort=-v:refname 2>/dev/null | head -n1 | sed 's/^openai-//')
+OPENAI_VERSION ?= $(if $(OPENAI_LAST),$(shell echo $(OPENAI_LAST) | awk -F. '{print $$1 "." $$2 "." $$3 + 1}'),1.0.0)
 
 help: ## List the available targets
 	@grep -hE '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) \
@@ -261,7 +263,7 @@ zip: ## Package the plugin as an archive the Claude app can upload (ZIP=<path>)
 	  echo "      Customize > Plugins > + > Upload a plugin. Turn the installed owid" && \
 	  echo "      plugin off first, or both answer the same prompts."
 
-zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_ZIP=<path>)
+zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_ZIP=<path>, OPENAI_VERSION=<x.y.z>)
 	@# The portal takes the Agent Plugins layout: plugin.json at the root, skills/,
 	@# and the image the manifest names, which is Claude's listing icon - copied
 	@# without Claude's manifest beside it. It also requires a version, which
@@ -280,7 +282,11 @@ zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_
 	  rm -rf "$$stage" && \
 	  [ -f "$$out" ] || { echo "  x zip produced nothing at $$out"; exit 1; }; \
 	  echo "  ok  $$out (version $(OPENAI_VERSION))" && \
-	  echo "      platform.openai.com/plugins > Upload new or existing plugin."
+	  echo "      platform.openai.com/plugins > Upload new or existing plugin."; \
+	  [ -z "$$(git status --porcelain -- $(PLUGIN))" ] || \
+	    echo "  !   $(PLUGIN) has uncommitted or untracked files, so a tag on HEAD would not match the upload."; \
+	  echo "      Once it is accepted, record the submission, which closes the reminder issue:" && \
+	  echo "      git tag -a openai-$(OPENAI_VERSION) -m \"Submitted to OpenAI's Plugins Directory as $(OPENAI_VERSION)\" $$(git rev-parse --short HEAD) && git push origin openai-$(OPENAI_VERSION)"
 
 clean: ## Delete eval run outputs (evals/results/)
 	@rm -rf evals/results
