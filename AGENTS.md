@@ -34,8 +34,10 @@ prompts/                          # tool-agnostic synthetic prompt library (prom
 **Everything under `plugins/owid/skills/<skill-name>/` ships to every user.** A skill
 directory is copied recursively into users' projects by the cross-agent
 installer, which has no ignore mechanism. Put only `SKILL.md` and the
-`references/`, `scripts/` or `assets/` the skill genuinely needs there. Evals
-live in a sibling `evals/skills/<skill-name>/` for exactly this reason; see
+`references/`, `scripts/` or `assets/` the skill genuinely needs there, and no
+images or fonts: Claude's directory refuses any but the listing icon, and `make
+validate` fails on them. Evals live in a sibling `evals/skills/<skill-name>/` for
+exactly this reason; see
 [evals/README.md](evals/README.md).
 
 ## Changing the skill
