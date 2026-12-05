@@ -54,21 +54,12 @@ jobs:
             exit 0
           fi
 
-          # Where the plugin lives at a commit. 1.0.0 predates the move into
-          # plugins/owid (#43); drop the fallback once the newest tag is later.
-          plugin_dir() {
-            if git cat-file -e "$1:plugins/owid/plugin.json" 2>/dev/null; then
-              echo plugins/owid/
-            fi
-          }
-          old=$(plugin_dir "$tag")
-          new=$(plugin_dir HEAD)
-
-          # The ZIP holds skills/, assets/ and plugin.json; compare just those.
-          changed=""
-          for part in skills assets plugin.json; do
-            git diff --quiet "$tag:$old$part" "HEAD:$new$part" || changed="$changed \`$part\`"
-          done
+          # The ZIP holds everything in the plugin folder except Claude's
+          # manifest: skills/, plugin.json and the icon it names. Comparing the
+          # folder rather than a list of parts also catches a moved image.
+          scope=(-- plugins/owid ':(exclude)plugins/owid/.claude-plugin/plugin.json')
+          changed=$(git diff --name-only "$tag" HEAD "${scope[@]}" | sed 's|^plugins/owid/||' \
+            | awk -F/ '{print ($1 == "skills" ? "skills/" : $0)}' | sort -u | sed 's/.*/`&`/' | paste -sd, - | sed 's/,/, /g')
 
           issue=$(gh issue list --state open --label "$label" --json number --jq '.[0].number // empty')
 
@@ -83,11 +74,11 @@ jobs:
           version=${tag#openai-}
           next="${version%.*}.$(( ${version##*.} + 1 ))"
           {
-            echo "The plugin on \`main\` differs from \`$tag\`, the version last submitted to OpenAI's Plugins Directory, in$changed. ChatGPT and Codex users who installed from the directory don't have these changes yet. Those who added the \`owid/skills\` marketplace do."
+            echo "The plugin on \`main\` differs from \`$tag\`, the version last submitted to OpenAI's Plugins Directory, in $changed. ChatGPT and Codex users who installed from the directory don't have these changes yet. Those who added the \`owid/skills\` marketplace do."
             echo
             echo "Commits since \`$tag\` that touch the plugin:"
             echo
-            git log --format='- %h %s' "$tag..HEAD" -- plugins/owid skills assets plugin.json
+            git log --format='- %h %s' "$tag..HEAD" "${scope[@]}"
             echo
             echo "**If users would notice the change, resubmit:** run \`make zip-openai\` on \`main\`, which builds version $next, upload it at platform.openai.com/plugins with release notes, and once it is accepted push the tag the make target prints. That closes this issue."
             echo
