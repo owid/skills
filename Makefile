@@ -263,7 +263,7 @@ zip: ## Package the plugin as an archive the Claude app can upload (ZIP=<path>)
 	  echo "      Customize > Plugins > + > Upload a plugin. Turn the installed owid" && \
 	  echo "      plugin off first, or both answer the same prompts."
 
-zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_ZIP=<path>)
+zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_ZIP=<path>, OPENAI_VERSION=<x.y.z>)
 	@# The portal takes the Agent Plugins layout: plugin.json at the root, skills/,
 	@# and the image the manifest names, which is Claude's listing icon - copied
 	@# without Claude's manifest beside it. It also requires a version, which
@@ -282,10 +282,11 @@ zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_
 	  rm -rf "$$stage" && \
 	  [ -f "$$out" ] || { echo "  x zip produced nothing at $$out"; exit 1; }; \
 	  echo "  ok  $$out (version $(OPENAI_VERSION))" && \
-	  echo "      platform.openai.com/plugins > Upload new or existing plugin." && \
+	  echo "      platform.openai.com/plugins > Upload new or existing plugin."; \
+	  [ -z "$$(git status --porcelain -- $(PLUGIN))" ] || \
+	    echo "  !   $(PLUGIN) has uncommitted or untracked files, so a tag on HEAD would not match the upload."; \
 	  echo "      Once it is accepted, record the submission, which closes the reminder issue:" && \
-	  echo "      git tag openai-$(OPENAI_VERSION) $$(git rev-parse --short HEAD) && git push origin openai-$(OPENAI_VERSION)"; \
-	  git diff --quiet HEAD -- $(PLUGIN) || echo "  !   $(PLUGIN) has uncommitted changes, so the tag would not match the upload."
+	  echo "      git tag -a openai-$(OPENAI_VERSION) -m \"Submitted to OpenAI's Plugins Directory as $(OPENAI_VERSION)\" $$(git rev-parse --short HEAD) && git push origin openai-$(OPENAI_VERSION)"
 
 clean: ## Delete eval run outputs (evals/results/)
 	@rm -rf evals/results

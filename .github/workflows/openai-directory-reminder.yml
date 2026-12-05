@@ -14,7 +14,12 @@ name: OpenAI directory reminder
 on:
   push:
     branches: [main]
-    paths: [plugins/owid/**]
+    # The scope the job compares, plus the job itself, so merging a change
+    # to it checks main at once instead of at the next plugin commit.
+    paths:
+      - plugins/owid/**
+      - '!plugins/owid/.claude-plugin/plugin.json'
+      - .github/workflows/openai-directory-reminder.yml
     # Pushing a new submission's tag closes the issue. Path filters don't
     # apply to tag pushes.
     tags: [openai-*]
