@@ -19,6 +19,7 @@ on:
     paths:
       - plugins/owid/**
       - '!plugins/owid/.claude-plugin/plugin.json'
+      - assets/icon.png
       - .github/workflows/openai-directory-reminder.yml
     # Pushing a new submission's tag closes the issue. Path filters don't
     # apply to tag pushes.
@@ -60,9 +61,11 @@ jobs:
           fi
 
           # The ZIP holds everything in the plugin folder except Claude's
-          # manifest: skills/, plugin.json and the icon it names. Comparing the
-          # folder rather than a list of parts also catches a moved image.
-          scope=(-- plugins/owid ':(exclude)plugins/owid/.claude-plugin/plugin.json')
+          # manifest (skills/ and plugin.json), plus the icon, which lives
+          # outside the plugin because Claude's directory refuses it there.
+          # Comparing the folder rather than a list of parts also catches a
+          # new file.
+          scope=(-- plugins/owid ':(exclude)plugins/owid/.claude-plugin/plugin.json' assets/icon.png)
           changed=$(git diff --name-only "$tag" HEAD "${scope[@]}" | sed 's|^plugins/owid/||' \
             | awk -F/ '{print ($1 == "skills" ? "skills/" : $0)}' | sort -u | sed 's/.*/`&`/' | paste -sd, - | sed 's/,/, /g')
 

@@ -11,6 +11,11 @@ SHELL := /bin/bash
 # Claude's plugin directory scans. Everything else here is tooling.
 PLUGIN := plugins/owid
 
+# The listing icon, kept outside the plugin folder because Claude's directory
+# refuses it there (see the image check in validate). Only `make zip-openai`
+# packages it.
+ICON := assets/icon.png
+
 # The Agent Skills spec's own reference validator. Pinned to 0.1.x because
 # skills-ref is pre-1.0, where a minor bump may change behaviour. Note the
 # published package's executable is `agentskills`, not `skills-ref` as the spec
@@ -99,25 +104,22 @@ validate: ## Check spec conformance, both plugin manifests and marketplace regis
 	  echo "  x marketplace.json sets strict: false, which conflicts with plugin.json - drop the field"; \
 	  exit 1; \
 	else echo "  ok  no marketplace entry overrides plugin.json"; fi
-	@# Claude's directory refuses a version that ships an image or font the Claude
-	@# plugin does not use. The only one it uses is the listing icon, and only once
-	@# the `icon` key in its manifest names it: an undeclared icon is refused too.
-	@# ChatGPT's manifest points at that same file rather than at images of its own.
-	@icon=$$(jq -r '.icon // empty' $(PLUGIN)/.claude-plugin/plugin.json); icon=$${icon#./}; \
-	if [ -z "$$icon" ] || [ ! -f "$(PLUGIN)/$$icon" ]; then \
-	  echo "  x .claude-plugin/plugin.json must set icon to the listing icon's path inside the plugin"; exit 1; fi; \
-	extra=$$(find $(PLUGIN) -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \
+	@# Claude's directory refuses images and fonts it can't check unless they are
+	@# unchanged from the live version, and custom listing icons are for Verified
+	@# organisations only, while OWID's is Community. So the plugin ships none, and
+	@# neither manifest names one: the icon lives at $(ICON), outside the plugin,
+	@# and `make zip-openai` adds it to its copy. Once OWID is Verified, the icon
+	@# can return as .claude-plugin/icon.png with an `icon` key in Claude's
+	@# manifest, and these two checks change with it (see AGENTS.md).
+	@extra=$$(find $(PLUGIN) -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \
 	  -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.svg' -o -iname '*.ico' \
-	  -o -iname '*.woff*' -o -iname '*.ttf' -o -iname '*.otf' \) ! -path "$(PLUGIN)/$$icon"); \
-	if [ -n "$$extra" ]; then echo "$$extra"; echo "  x the image(s) above are not the listing icon - Claude's directory refuses them"; exit 1; \
-	else echo "  ok  the plugin ships no image but its declared icon, $$icon"; fi
-	@# The ChatGPT and Codex listing falls back to a generic icon when an interface
-	@# asset path does not resolve, which looks exactly like never having set one.
-	@fail=0; \
-	for path in $$(jq -r '.extensions["com.openai"].interface | .composerIcon, .logo | values' $(PLUGIN)/plugin.json); do \
-	  if [ ! -e "$(PLUGIN)/$$path" ]; then echo "  x plugin.json references $$path, which does not exist"; fail=1; fi; \
-	done; \
-	if [ $$fail -eq 0 ]; then echo "  ok  plugin.json asset paths resolve"; else exit 1; fi
+	  -o -iname '*.woff*' -o -iname '*.ttf' -o -iname '*.otf' \)); \
+	if [ -n "$$extra" ]; then echo "$$extra"; echo "  x the plugin ships the image(s) or font(s) above - Claude's directory refuses them (see AGENTS.md)"; exit 1; \
+	else echo "  ok  the plugin ships no image or font"; fi
+	@named=$$(jq -r '.icon // empty' $(PLUGIN)/.claude-plugin/plugin.json && \
+	  jq -r '.extensions["com.openai"].interface | .composerIcon, .logo | values' $(PLUGIN)/plugin.json) || exit 1; \
+	if [ -n "$$named" ]; then echo "$$named"; echo "  x a manifest names the image(s) above, which the plugin does not ship - make zip-openai adds the icon to its copy only"; exit 1; \
+	else echo "  ok  neither manifest names an image"; fi
 	@# OpenAI's plugin portal refuses a skill upload whose agents/openai.yaml has
 	@# no interface.short_description, although its docs call the field optional.
 	@fail=0; \
@@ -257,7 +259,7 @@ zip: ## Package the plugin as an archive the Claude app can upload (ZIP=<path>)
 	@case "$(ZIP)" in /*) out="$(ZIP)";; *) out="$(CURDIR)/$(ZIP)";; esac; \
 	  stage=$$(mktemp -d) && \
 	  mkdir -p "$$stage/.claude-plugin" "$$(dirname "$$out")" && \
-	  cp $(PLUGIN)/.claude-plugin/plugin.json $(PLUGIN)/.claude-plugin/icon.png "$$stage/.claude-plugin/" && \
+	  cp $(PLUGIN)/.claude-plugin/plugin.json "$$stage/.claude-plugin/" && \
 	  cp -R $(PLUGIN)/skills "$$stage/skills" && \
 	  rm -f "$$out" && \
 	  (cd "$$stage" && zip -qr "$$out" . -x '*.DS_Store') && \
@@ -269,17 +271,17 @@ zip: ## Package the plugin as an archive the Claude app can upload (ZIP=<path>)
 
 zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_ZIP=<path>, OPENAI_VERSION=<x.y.z>)
 	@# The portal takes the Agent Plugins layout: plugin.json at the root, skills/,
-	@# and the image the manifest names, which is Claude's listing icon - copied
-	@# without Claude's manifest beside it. It also requires a version, which
-	@# the repo leaves out on purpose (see AGENTS.md, Versioning), so only the copy
-	@# gets one.
+	@# and the images the manifest names. The plugin folder ships no image (see the
+	@# image check in validate), so the copy gets the icon and the two keys that
+	@# name it. The portal also requires a version, which the repo leaves out on
+	@# purpose (see AGENTS.md, Versioning), so only the copy gets one.
 	@case "$(OPENAI_ZIP)" in /*) out="$(OPENAI_ZIP)";; *) out="$(CURDIR)/$(OPENAI_ZIP)";; esac; \
 	  stage=$$(mktemp -d) && \
-	  mkdir -p "$$(dirname "$$out")" "$$stage/.claude-plugin" && \
+	  mkdir -p "$$(dirname "$$out")" "$$stage/assets" && \
 	  cp -R $(PLUGIN)/skills "$$stage/" && \
-	  cp $(PLUGIN)/.claude-plugin/icon.png "$$stage/.claude-plugin/" && \
+	  cp $(ICON) "$$stage/assets/icon.png" && \
 	  jq --arg v "$(OPENAI_VERSION)" \
-	    '.version = $$v' \
+	    '.version = $$v | .extensions["com.openai"].interface += {composerIcon: "./assets/icon.png", logo: "./assets/icon.png"}' \
 	    $(PLUGIN)/plugin.json > "$$stage/plugin.json" && \
 	  rm -f "$$out" && \
 	  (cd "$$stage" && zip -qr "$$out" . -x '*.DS_Store') && \
@@ -287,8 +289,8 @@ zip-openai: ## Package the plugin for OpenAI's Plugins Directory portal (OPENAI_
 	  [ -f "$$out" ] || { echo "  x zip produced nothing at $$out"; exit 1; }; \
 	  echo "  ok  $$out (version $(OPENAI_VERSION))" && \
 	  echo "      platform.openai.com/plugins > Upload new or existing plugin."; \
-	  [ -z "$$(git status --porcelain -- $(PLUGIN))" ] || \
-	    echo "  !   $(PLUGIN) has uncommitted or untracked files, so a tag on HEAD would not match the upload."; \
+	  [ -z "$$(git status --porcelain -- $(PLUGIN) $(ICON))" ] || \
+	    echo "  !   $(PLUGIN) or $(ICON) has uncommitted or untracked files, so a tag on HEAD would not match the upload."; \
 	  echo "      Once it is accepted, record the submission, which closes the reminder issue:" && \
 	  echo "      git tag -a openai-$(OPENAI_VERSION) -m \"Submitted to OpenAI's Plugins Directory as $(OPENAI_VERSION)\" $$(git rev-parse --short HEAD) && git push origin openai-$(OPENAI_VERSION)"
 

@@ -24,8 +24,8 @@ plugins/owid/                     # the plugin: everything that ships, and nothi
 ├── skills/owid/SKILL.md          # the workflow and the rules (~150 lines, always loaded)
 ├── skills/owid/references/*.md   # one file per endpoint or topic, read when needed
 ├── .claude-plugin/plugin.json    # the plugin's Claude manifest; `claude plugin eval` needs it
-├── .claude-plugin/icon.png       # the listing icon, named by both manifests (`icon`, and ChatGPT/Codex's logo)
 └── plugin.json                   # Agent Plugins manifest (ChatGPT, Codex)
+assets/icon.png                   # the listing icon, kept out of the plugin; only `make zip-openai` ships it
 evals/skills/<skill-name>/        # that skill's test cases and fixtures
 evals/                            # shared eval harness + playbook (evals/README.md)
 prompts/                          # tool-agnostic synthetic prompt library (prompts/README.md)
@@ -35,10 +35,9 @@ prompts/                          # tool-agnostic synthetic prompt library (prom
 directory is copied recursively into users' projects by the cross-agent
 installer, which has no ignore mechanism. Put only `SKILL.md` and the
 `references/`, `scripts/` or `assets/` the skill genuinely needs there, and no
-images or fonts: Claude's directory refuses any but the listing icon that
-`.claude-plugin/plugin.json` names in `icon`, and `make validate` fails on
-them. Evals live in a sibling `evals/skills/<skill-name>/` for exactly this
-reason; see
+images or fonts: Claude's directory refuses them (see Versioning), and `make
+validate` fails on them. Evals live in a sibling `evals/skills/<skill-name>/` for
+exactly this reason; see
 [evals/README.md](evals/README.md).
 
 ## Changing the skill
@@ -89,8 +88,8 @@ Plugins here are intentionally **versionless**: `.claude-plugin/marketplace.json
 
 The plugin is also submitted to both public directories, which treat releases differently:
 
-- **Claude's plugin directory** tracks `main` and scans each new commit, so a merge reaches it like any other install route. The submission's plugin path is `plugins/owid`, so the directory reads and scans only that folder. The listing is read from `plugins/owid/.claude-plugin/plugin.json` and the root README. `make validate` runs the subset of the directory's checks that `claude plugin validate --profile directory` knows; the directory also runs a safety scan and policy review that only it can, which is why a finding can still appear after a merge.
-- **OpenAI's Plugins Directory** (ChatGPT and Codex) is a snapshot. Each update is a new upload through the portal at platform.openai.com/plugins, with release notes and another review; nothing in this repo triggers it. Resubmit when the skill changes meaningfully, not after every merge. Each submission is marked by an `openai-<version>` tag on the commit it was built from, and while the plugin on `main` differs from the newest tag, the `openai-directory-reminder` workflow keeps an issue labelled `openai-directory` open that lists the changes. It blocks nothing: resubmit and push the tag, or close the issue. `make zip-openai` builds the upload: the Agent Plugins layout, with the `version` the portal requires added to the copy only, so the repo stays versionless. The listing text and links come from `extensions.com.openai.interface` in `plugins/owid/plugin.json`, whose `shortDescription` is the 30-character subtitle. Submitting for the OWID organization needs the Apps Management Write role. The portal also requires `interface.short_description` in the skill's `agents/openai.yaml`, which `make validate` checks.
+- **Claude's plugin directory** tracks `main` and scans each new commit, so a merge reaches it like any other install route. The submission's plugin path is `plugins/owid`, so the directory reads and scans only that folder. The listing is read from `plugins/owid/.claude-plugin/plugin.json` and the root README. `make validate` runs the subset of the directory's checks that `claude plugin validate --profile directory` knows; the directory also runs a safety scan and policy review that only it can, which is why a finding can still appear after a merge. The plugin ships no image or font and its manifest names no `icon`: the directory refuses images it can't check unless they are unchanged from the live version, and custom icons are for Verified organisations, while OWID's is Community. The icon waits in `assets/icon.png`. To restore it, someone proves `ourworldindata.org` with a DNS TXT record in the directory portal and requests Verified; then it goes back as `plugins/owid/.claude-plugin/icon.png` with `"icon": "./.claude-plugin/icon.png"` in Claude's manifest, and `make validate`'s image checks allow exactly that file.
+- **OpenAI's Plugins Directory** (ChatGPT and Codex) is a snapshot. Each update is a new upload through the portal at platform.openai.com/plugins, with release notes and another review; nothing in this repo triggers it. Resubmit when the skill changes meaningfully, not after every merge. Each submission is marked by an `openai-<version>` tag on the commit it was built from, and while the plugin on `main` differs from the newest tag, the `openai-directory-reminder` workflow keeps an issue labelled `openai-directory` open that lists the changes. It blocks nothing: resubmit and push the tag, or close the issue. `make zip-openai` builds the upload: the Agent Plugins layout, with the `version` the portal requires, and the icon from `assets/icon.png` with the `composerIcon` and `logo` keys that name it, added to the copy only, so the repo stays versionless and the plugin folder imageless. Installs from the repo's own marketplace read `plugins/owid/plugin.json` live, so they show a generic icon until the icon can return to the plugin. The listing text and links come from `extensions.com.openai.interface` in `plugins/owid/plugin.json`, whose `shortDescription` is the 30-character subtitle. Submitting for the OWID organization needs the Apps Management Write role. The portal also requires `interface.short_description` in the skill's `agents/openai.yaml`, which `make validate` checks.
 
 ## Testing
 
@@ -136,8 +135,8 @@ session loads.
 
 The Claude app takes neither route: its marketplaces serve a repo's default
 branch, and it has no local-path option, so a branch reaches it only as an
-upload. `make zip` writes an archive of the plugin - `.claude-plugin/plugin.json`,
-its icon and `skills/`, nothing else - to `~/Downloads`, for Customize > Plugins > + >
+upload. `make zip` writes an archive of the plugin - `.claude-plugin/plugin.json`
+and `skills/`, nothing else - to `~/Downloads`, for Customize > Plugins > + >
 Upload a plugin. Turn the installed `owid` plugin off while testing one, or both
 answer the same prompts. There is no ChatGPT equivalent to build: ChatGPT
 installs from marketplaces only, never from an archive, which is what `make
