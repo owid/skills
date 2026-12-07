@@ -100,13 +100,17 @@ validate: ## Check spec conformance, both plugin manifests and marketplace regis
 	  exit 1; \
 	else echo "  ok  no marketplace entry overrides plugin.json"; fi
 	@# Claude's directory refuses a version that ships an image or font the Claude
-	@# plugin does not use, and the only one it uses is the listing icon. ChatGPT's
-	@# manifest points at that same file rather than at images of its own.
-	@extra=$$(find $(PLUGIN) -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \
+	@# plugin does not use. The only one it uses is the listing icon, and only once
+	@# the `icon` key in its manifest names it: an undeclared icon is refused too.
+	@# ChatGPT's manifest points at that same file rather than at images of its own.
+	@icon=$$(jq -r '.icon // empty' $(PLUGIN)/.claude-plugin/plugin.json); icon=$${icon#./}; \
+	if [ -z "$$icon" ] || [ ! -f "$(PLUGIN)/$$icon" ]; then \
+	  echo "  x .claude-plugin/plugin.json must set icon to the listing icon's path inside the plugin"; exit 1; fi; \
+	extra=$$(find $(PLUGIN) -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \
 	  -o -iname '*.gif' -o -iname '*.webp' -o -iname '*.svg' -o -iname '*.ico' \
-	  -o -iname '*.woff*' -o -iname '*.ttf' -o -iname '*.otf' \) ! -path '$(PLUGIN)/.claude-plugin/icon.png'); \
+	  -o -iname '*.woff*' -o -iname '*.ttf' -o -iname '*.otf' \) ! -path "$(PLUGIN)/$$icon"); \
 	if [ -n "$$extra" ]; then echo "$$extra"; echo "  x the image(s) above are not the listing icon - Claude's directory refuses them"; exit 1; \
-	else echo "  ok  the plugin ships no image but .claude-plugin/icon.png"; fi
+	else echo "  ok  the plugin ships no image but its declared icon, $$icon"; fi
 	@# The ChatGPT and Codex listing falls back to a generic icon when an interface
 	@# asset path does not resolve, which looks exactly like never having set one.
 	@fail=0; \

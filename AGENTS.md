@@ -24,7 +24,7 @@ plugins/owid/                     # the plugin: everything that ships, and nothi
 ├── skills/owid/SKILL.md          # the workflow and the rules (~150 lines, always loaded)
 ├── skills/owid/references/*.md   # one file per endpoint or topic, read when needed
 ├── .claude-plugin/plugin.json    # the plugin's Claude manifest; `claude plugin eval` needs it
-├── .claude-plugin/icon.png       # the listing icon, for Claude's directory and ChatGPT/Codex alike
+├── .claude-plugin/icon.png       # the listing icon, named by both manifests (`icon`, and ChatGPT/Codex's logo)
 └── plugin.json                   # Agent Plugins manifest (ChatGPT, Codex)
 evals/skills/<skill-name>/        # that skill's test cases and fixtures
 evals/                            # shared eval harness + playbook (evals/README.md)
@@ -35,9 +35,10 @@ prompts/                          # tool-agnostic synthetic prompt library (prom
 directory is copied recursively into users' projects by the cross-agent
 installer, which has no ignore mechanism. Put only `SKILL.md` and the
 `references/`, `scripts/` or `assets/` the skill genuinely needs there, and no
-images or fonts: Claude's directory refuses any but the listing icon, and `make
-validate` fails on them. Evals live in a sibling `evals/skills/<skill-name>/` for
-exactly this reason; see
+images or fonts: Claude's directory refuses any but the listing icon that
+`.claude-plugin/plugin.json` names in `icon`, and `make validate` fails on
+them. Evals live in a sibling `evals/skills/<skill-name>/` for exactly this
+reason; see
 [evals/README.md](evals/README.md).
 
 ## Changing the skill

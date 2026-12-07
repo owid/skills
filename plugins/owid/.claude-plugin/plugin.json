@@ -12,6 +12,7 @@
     "documentationUrl": "https://github.com/owid/skills#readme",
     "supportUrl": "https://github.com/owid/skills/issues",
     "privacyPolicyUrl": "https://ourworldindata.org/privacy-policy",
+    "icon": "./.claude-plugin/icon.png",
     "license": "CC-BY-4.0",
     "keywords": [
         "owid",
