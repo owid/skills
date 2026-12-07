@@ -64,7 +64,8 @@ jobs:
           # manifest (skills/ and plugin.json), plus the icon, which lives
           # outside the plugin because Claude's directory refuses it there.
           # Comparing the folder rather than a list of parts also catches a
-          # new file.
+          # new file in it. The keys naming the icon come from `make
+          # zip-openai`, outside this scope.
           scope=(-- plugins/owid ':(exclude)plugins/owid/.claude-plugin/plugin.json' assets/icon.png)
           changed=$(git diff --name-only "$tag" HEAD "${scope[@]}" | sed 's|^plugins/owid/||' \
             | awk -F/ '{print ($1 == "skills" ? "skills/" : $0)}' | sort -u | sed 's/.*/`&`/' | paste -sd, - | sed 's/,/, /g')
