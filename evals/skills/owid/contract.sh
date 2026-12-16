@@ -107,8 +107,31 @@ if fetch "$API?q=malaria+zzzzqqqx&hitsPerPage=5" "$PARTIAL"; then
     none_match "no response is flagged with closestMatches" "$PARTIAL" '.' 'has("closestMatches")'
 fi
 
-section "Search API: a country in q filters nothing and drops charts"
+section "Search API: the user's phrasing and typos work"
+if fetch "$API?q=people+who+can+read&hitsPerPage=5" "$WORK/search-paraphrase.json"; then
+    jq_true "a paraphrase finds the chart: people who can read -> literacy" "$WORK/search-paraphrase.json" \
+        '.results[0].title | test("litera"; "i")'
+fi
+if fetch "$API?q=life+expectncy&hitsPerPage=5" "$WORK/search-typo.json"; then
+    jq_true "a typo is tolerated: life expectncy -> life expectancy" "$WORK/search-typo.json" \
+        '.results[0].title | test("life expectancy"; "i")'
+fi
+
+section "Search API: a country or a year in q filters nothing and drops charts"
 # Compare hit counts against the bare query rather than pinning numbers, which drift.
+YEAR_BARE="$WORK/search-year-bare.json"
+WITH_YEAR="$WORK/search-with-year.json"
+if fetch "$API?q=life+expectancy&hitsPerPage=5" "$YEAR_BARE" &&
+    fetch "$API?q=life+expectancy+2020&hitsPerPage=5" "$WITH_YEAR"; then
+    bare_hits=$(jq -r '.nbHits' "$YEAR_BARE")
+    year_hits=$(jq -r '.nbHits' "$WITH_YEAR")
+    note "life expectancy: $bare_hits hits; life expectancy 2020: $year_hits hits"
+    if [[ "$bare_hits" =~ ^[0-9]+$ && "$year_hits" =~ ^[0-9]+$ ]] && ((year_hits < bare_hits)); then
+        _pass "a year in q drops charts rather than filtering to that year"
+    else
+        _fail "a year in q drops charts rather than filtering to that year" "$year_hits vs $bare_hits"
+    fi
+fi
 BARE="$WORK/search-bare.json"
 WITH_COUNTRY="$WORK/search-with-country.json"
 if fetch "$API?q=gdp&hitsPerPage=5" "$BARE" &&
@@ -186,6 +209,8 @@ doc_contains "the search reference says a topic OWID doesn't cover comes back em
 doc_contains "the search reference says unmatched words are passed over" "$SEARCH_REF" 'passed over'
 doc_contains "the search reference says nbHits with a query is not a chart count" "$SEARCH_REF" 'is not how many charts OWID has'
 doc_contains "the search reference documents the warnings field" "$SEARCH_REF" '`warnings`'
+doc_contains "the search reference says the user's phrasing works" "$SEARCH_REF" "user's own phrasing works"
+doc_contains "the search reference says typos are tolerated" "$SEARCH_REF" 'typos are tolerated'
 doc_contains "the search reference says to keep years out of q" "$SEARCH_REF" 'Leave out years'
 doc_contains "the search reference says to put countries in countries=" "$SEARCH_REF" 'Put countries in `countries=`'
 

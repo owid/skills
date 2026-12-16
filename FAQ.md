@@ -171,11 +171,11 @@ known traps worth ruling out first, all documented in the skill:
   `tab=chart` recovers it on a chart that has a chart view; a map-only chart has
   none, so nothing recovers it and you need `csvType=full`. A filtered CSV that
   comes back with every country is this.
-- **A partly-matching search still returns results.** When only some of your
-  words match, OWID's search relaxes the query and returns loosely related hits
-  flagged `closestMatches: true`. On a relaxed response `nbHits` counts only what
-  came back, so judge the titles rather than the count. A query that matches
-  nothing does come back empty.
+- **Search results don't prove the whole question matched.** OWID's search
+  passes over words that match nothing, so `malaria zzzzqqqx` returns the malaria
+  charts; judge the titles. A topic OWID doesn't cover does come back empty. With
+  a query, `nbHits` counts only the results that ranked well, not how many charts
+  OWID has on the topic.
 
 ### What happened to `search-charts`, `fetch-chart-data`, `joining-data`, `owid-catalog` and `fact-check-article`?
 
