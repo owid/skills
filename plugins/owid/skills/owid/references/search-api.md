@@ -145,7 +145,7 @@ ignore `country=` — see [data-api.md](data-api.md).
 
 ## Silent failures
 
-**A non-empty response is not a match.** A query on something OWID doesn't cover comes back empty (a chart search for "pet cats" returns nothing). But words that match nothing are passed over rather than rejected (`malaria zzzzqqqx` returns the malaria charts), so hits don't prove every part of the question was understood. Judge the titles.
+**A non-empty response is not a match.** A query on something OWID doesn't cover comes back empty (a chart search for "football scores" returns nothing). But words that match nothing are passed over rather than rejected (`malaria zzzzqqqx` returns the malaria charts), so hits don't prove every part of the question was understood. Judge the titles.
 
 **With a query, `nbHits` is not how many charts OWID has.** A search ranks at most 100 results and keeps those that score well against the best one, and `nbHits` counts only those, so do not tell the user "OWID has 85 charts on GDP". Paging past `nbPages` returns nothing more. Without a query, `nbHits` counts the whole index, though paging stops at the 1000th result.
 

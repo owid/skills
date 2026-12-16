@@ -100,7 +100,7 @@ if fetch "$API?q=zzzzqqqx+qwertyuiop&hitsPerPage=5" "$EMPTY"; then
     none_match "closestMatches is not set on an empty response" "$EMPTY" '.' 'has("closestMatches")'
 fi
 UNCOVERED="$WORK/search-uncovered.json"
-if fetch "$API?q=pet+cats&hitsPerPage=5" "$UNCOVERED"; then
+if fetch "$API?q=football+scores&hitsPerPage=5" "$UNCOVERED"; then
     jq_eq "a topic OWID doesn't cover returns no hits" "$UNCOVERED" '.nbHits' 0
 fi
 PARTIAL="$WORK/search-partial.json"
