@@ -144,7 +144,7 @@ Pin every documented claim to the API with a drift check next to the behaviour
 check, so the two cannot diverge unnoticed:
 
 ```bash
-jq_eq "a query matching nothing returns no hits" "$EMPTY" '.nbHits' 0
+jq_eq "a topic OWID doesn't cover returns no hits" "$UNCOVERED" '.nbHits' 0
 doc_contains "the search reference says a topic OWID doesn't cover comes back empty" "$SEARCH_REF" 'comes back empty'
 ```
 

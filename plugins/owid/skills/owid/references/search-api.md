@@ -1,10 +1,6 @@
 # Search API
 
-`GET https://ourworldindata.org/api/search` is the search behind the search box
-on ourworldindata.org. It covers **charts**
-(including individual explorer views and multi-dimensional chart views) and
-**pages** (articles, data insights, topic pages, and a few other page types).
-No authentication. Responses are JSON.
+`GET https://ourworldindata.org/api/search` is the search behind the search box on ourworldindata.org. It covers **charts** (including individual explorer views and multi-dimensional chart views) and **pages** (articles, data insights, topic pages, and a few other page types). No authentication. Responses are JSON.
 
 ## How a request is built
 
@@ -22,7 +18,7 @@ Put the indicator in `q` and nothing else. A country or a year there filters not
 
 | Parameter | Applies to | Values | Default | Notes |
 |---|---|---|---|---|
-| `q` | both | free text | `""` | Keyword search. An empty query returns a browse list in the index's own order, which is not documented — do not describe it to the user as the most popular charts. |
+| `q` | both | free text | `""` | Matches meaning as well as words. An empty query returns a browse list in the index's own order, which is not documented — do not describe it to the user as the most popular charts. |
 | `type` | both | `charts`, `pages` | `charts` | Anything else is a 400. Note: `resultType` is **not** a parameter here. It is ignored, and `warnings` in the response names it and points you to `type`. |
 | `page` | both | 0..1000 | `0` | 0-indexed. |
 | `hitsPerPage` | both | 1..100 | `20` | Over 100 is a 400. |
@@ -102,13 +98,10 @@ newest first:
 https://ourworldindata.org/api/search?q=malaria&type=pages&pageTypes=article,data-insight&hitsPerPage=20
 ```
 
-Recent writing by one author. There is no author filter and no date sort, so name
-the page types you want, page through every hit until `offset + length >= nbHits`,
-keep the results whose `authors` array contains the name, and sort those by `date`.
-Taking only the first page gives you the most relevant pieces, not the most recent:
+Recent writing by one author. There is no author filter and no date sort, and searching for the author's name finds pages about what the name suggests, not pages by that person (`q=Hannah+Ritchie` returns mostly other people's pages). Browse instead: leave `q` empty, name the page types you want, page through every hit until `offset + length >= nbHits`, keep the results whose `authors` array contains the name, and sort those by `date`. A browse pages no further than the 1000th result, so if `nbHits` is over 1000, browse one page type at a time:
 
 ```
-https://ourworldindata.org/api/search?q=Hannah+Ritchie&type=pages&pageTypes=article,data-insight,topic-page&hitsPerPage=100
+https://ourworldindata.org/api/search?q=&type=pages&pageTypes=article,data-insight&hitsPerPage=100&page=0
 ```
 
 The topic page for a subject:
