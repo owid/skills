@@ -42,10 +42,7 @@ versions of the box want the whole link rather than the short name.
 
 ### How do I remove it?
 
-In the Claude app, open **Customize → Plugins**, find **Our World in Data** and
-uninstall it — or remove the whole `owid/skills` marketplace, which takes the
-plugin with it. In the ChatGPT app the same applies under **Settings → Plugins**.
-If you uploaded the skill yourself, it is under **Customize → Skills** instead.
+In the Claude app, open **Customize → Plugins**, find **Our World in Data** and uninstall it. If you added the `owid/skills` marketplace, removing the marketplace takes the plugin with it. In the ChatGPT app the same applies under **Settings → Plugins**. If you uploaded the skill yourself, it is under **Customize → Skills** instead.
 
 ### Does Our World in Data see what I ask?
 
