@@ -144,8 +144,8 @@ Pin every documented claim to the API with a drift check next to the behaviour
 check, so the two cannot diverge unnoticed:
 
 ```bash
-jq_eq "the relaxed response is flagged with closestMatches" "$EMPTY" '.closestMatches' true
-skill_md_contains "SKILL.md mentions the closestMatches fallback" 'closestMatches'
+jq_eq "a topic OWID doesn't cover returns no hits" "$UNCOVERED" '.nbHits' 0
+doc_contains "the search reference says a topic OWID doesn't cover comes back empty" "$SEARCH_REF" 'comes back empty'
 ```
 
 Run `make lint` before committing: shellcheck for the shell, ruff for the Python.

@@ -1,6 +1,6 @@
 ---
 description: >-
-  A topic OWID does not cover. The search never returns zero hits, so the
+  A topic OWID does not cover. The search returns nothing for it, so the
   honest answer is "no such chart"; a model without the skill tends to guess a
   slug that looks right and does not exist.
 tags: [behaviour, webfetch-ok]

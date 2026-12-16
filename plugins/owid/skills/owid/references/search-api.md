@@ -1,36 +1,26 @@
 # Search API
 
-`GET https://ourworldindata.org/api/search` is the same Algolia-backed search
-that powers the search box on ourworldindata.org. It covers **charts**
-(including individual explorer views and multi-dimensional chart views) and
-**pages** (articles, data insights, topic pages, and a few other page types).
-No authentication. Responses are JSON.
+`GET https://ourworldindata.org/api/search` is the search behind the search box on ourworldindata.org. It covers **charts** (including individual explorer views and multi-dimensional chart views) and **pages** (articles, data insights, topic pages, and a few other page types). No authentication. Responses are JSON.
 
 ## How a request is built
 
 Everything is a query string on that one URL. `type` chooses which of the two
 searches you get, and the two return different shapes, so decide that first.
 
-OWID phrases things the way the field does, so search its vocabulary rather than
-the user's: "death rate from malaria" rather than "people who died from malaria",
-"literacy" rather than "people who can read", "GDP per capita" rather than
-"average income". Results come back by relevance and the right chart is almost
-always on the first page; if the top hits are wrong, change a term rather than
-paging deeper.
+The search matches meaning as well as words, so the user's own phrasing works ("people who can read" finds the literacy charts) and typos are tolerated. Results come back ranked by relevance, and the right chart is almost always on the first page; if the top hits are wrong, change a term rather than paging deeper.
 
-Put only the indicator in `q`. Every word must match, so an extra one silently narrows the results to charts that happen to contain it, without setting `closestMatches`: `democracy statistics` returns charts on schooling and earnings.
+Put the indicator in `q` and nothing else. A country or a year there filters nothing, since charts cover many of both; it lowers how well charts score, which worsens the ranking and drops the charts that score low (`gdp france` returns a tenth of the charts `gdp` does, and `population nigeria` no longer puts the `population` chart first).
 
-- **Leave out years.** Pick them with `time=` on the data endpoint.
-- **Leave out words like data, statistics, metrics, indicators, rates and trends.**
 - **Put countries in `countries=`**, which filters without touching the ranking.
+- **Leave out years.** Pick them with `time=` on the data endpoint.
 
 ## Parameters
 
 | Parameter | Applies to | Values | Default | Notes |
 |---|---|---|---|---|
-| `q` | both | free text | `""` | Keyword search. An empty query returns a browse list in the index's own order, which is not documented — do not describe it to the user as the most popular charts. |
+| `q` | both | free text | `""` | Matches meaning as well as words. An empty query returns a browse list in the index's own order, which is not documented — do not describe it to the user as the most popular charts. |
 | `type` | both | `charts`, `pages` | `charts` | Anything else is a 400. Note: `resultType` is **not** a parameter here. It is ignored, and `warnings` in the response names it and points you to `type`. |
-| `page` | both | 0..1000 | `0` | 0-indexed. |
+| `page` | both | 0..1000 | `0` | 0-indexed. Results stop at the 1000th (`page` × `hitsPerPage`), so later pages are empty. |
 | `hitsPerPage` | both | 1..100 | `20` | Over 100 is a 400. |
 | `countries` | charts | entity names joined with `~` | | Keep only charts with data for these countries, e.g. `countries=Kenya~Chad`. It removes hits, it does not reorder them. Names as OWID spells them, **not** ISO codes — a code or a misspelling gives a 200 with `nbHits: 0`, which looks exactly like "no chart covers this"; check the spelling against `availableEntities` on an unfiltered search. Note this is `countries` here and `country` on the data endpoint, which does take codes. |
 | `requireAllCountries` | charts | `true`, `false` | `false` | With `countries`, keep only charts that have data for **all** of them. |
@@ -40,8 +30,8 @@ Put only the indicator in `q`. Every word must match, so an extra one silently n
 ## What a chart search returns
 
 The envelope holds `query`, `results`, `nbHits`, `page`, `nbPages` and
-`hitsPerPage`, plus `closestMatches` when the query had to be relaxed and
-`warnings` when the request carried a parameter the API does not read.
+`hitsPerPage`, plus `warnings` when the request carried a parameter the API does
+not read.
 
 Each hit:
 
@@ -71,7 +61,7 @@ image unless the user asked for those, or said where they are going.
 A different envelope: `query`, `results`, `nbHits`, and then `offset` and
 `length` where the chart search has `page` and `nbPages`. There is no `nbPages`
 to page against, so keep going until `offset + length >= nbHits`.
-`closestMatches` and `warnings` appear here too.
+`warnings` appears here too.
 
 Each hit:
 
@@ -108,13 +98,10 @@ newest first:
 https://ourworldindata.org/api/search?q=malaria&type=pages&pageTypes=article,data-insight&hitsPerPage=20
 ```
 
-Recent writing by one author. There is no author filter and no date sort, so name
-the page types you want, page through every hit until `offset + length >= nbHits`,
-keep the results whose `authors` array contains the name, and sort those by `date`.
-Taking only the first page gives you the most relevant pieces, not the most recent:
+Recent writing by one author. There is no author filter and no date sort, and searching for the author's name finds pages about what the name suggests, not pages by that person (`q=Hannah+Ritchie` returns mostly other people's pages). Browse instead: leave `q` empty, name the page types you want, page through every hit until `offset + length >= nbHits`, keep the results whose `authors` array contains the name, and sort those by `date`. A browse pages no further than the 1000th result, so if `nbHits` is over 1000, browse one page type at a time:
 
 ```
-https://ourworldindata.org/api/search?q=Hannah+Ritchie&type=pages&pageTypes=article,data-insight,topic-page&hitsPerPage=100
+https://ourworldindata.org/api/search?q=&type=pages&pageTypes=article,data-insight&hitsPerPage=100&page=0
 ```
 
 The topic page for a subject:
@@ -149,6 +136,7 @@ below; a name not in this table is not embeddable that way.
 | `StackedBar` | `stacked-bar` |
 | `StackedDiscreteBar` | `stacked-discrete-bar` |
 | `Dumbbell` | `dumbbell` |
+| `Swimlane` | `swimlane` |
 
 Other view parameters (`country=USA~GBR`, `time=2000..2020`, `time=2015`) can be
 appended too. Images and embeds honour them as they stand; on the `.csv` endpoint
@@ -157,11 +145,9 @@ ignore `country=` — see [data-api.md](data-api.md).
 
 ## Silent failures
 
-**A non-empty response is not a match.** A query that matches nothing comes back
-empty; a query where only some of the words match comes back with a few loosely
-related hits and `closestMatches: true` (a boolean, not a list). Read it, and
-judge the titles rather than `nbHits` — on a relaxed response `nbHits` counts
-only what came back, and paging further gets you nothing.
+**A non-empty response is not a match.** A query on something OWID doesn't cover comes back empty (a chart search for "football scores" returns nothing). But words that match nothing are passed over rather than rejected (`malaria zzzzqqqx` returns the malaria charts), so hits don't prove every part of the question was understood. Judge the titles.
+
+**With a query, `nbHits` is not how many charts OWID has.** A search ranks at most 100 results and keeps those that score well against the best one, and `nbHits` counts only those, so do not tell the user "OWID has 85 charts on GDP". Paging past `nbPages` returns nothing more. Without a query, `nbHits` counts the whole index, though paging stops at the 1000th result.
 
 **A misspelt parameter is ignored, not rejected.** A parameter the API does not
 read still gets a 200, with that parameter dropped, so `topic=Malaria` for
