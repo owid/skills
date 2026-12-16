@@ -174,7 +174,7 @@ fi
 if fetch "$API?q=&hitsPerPage=100&page=10" "$WORK/search-browse-deep.json"; then
     jq_eq "a chart browse pages no further than the 1000th result" "$WORK/search-browse-deep.json" '.results | length' 0
 fi
-if fetch "$API?q=&type=pages&pageTypes=article,data-insight,topic-page,about-page&hitsPerPage=100&page=10" "$WORK/search-pages-deep.json"; then
+if fetch "$API?q=&type=pages&pageTypes=article,data-insight,topic-page,linear-topic-page,about-page,author,announcement,profile,fragment,homepage,featured-viz&hitsPerPage=100&page=10" "$WORK/search-pages-deep.json"; then
     jq_true "a page browse can hold more than 1000 hits" "$WORK/search-pages-deep.json" '.nbHits > 1000'
     jq_eq "a page browse pages no further than the 1000th result" "$WORK/search-pages-deep.json" '.results | length' 0
 fi
