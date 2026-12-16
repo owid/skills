@@ -26,7 +26,6 @@ if fetch "$API?q=life+expectancy&hitsPerPage=5" "$COMMON"; then
     jq_true "hitsPerPage caps the result count" "$COMMON" '(.results | length) <= 5'
     jq_eq "page is 0-indexed by default" "$COMMON" '.page' 0
     jq_eq "query is echoed back" "$COMMON" '.query' 'life expectancy'
-    none_match "closestMatches is absent on an exact-match response" "$COMMON" '.' 'has("closestMatches")'
 fi
 
 section "Search API: pagination and limits"
@@ -90,50 +89,51 @@ if fetch "$API?q=deaths&topics=Malaria&hitsPerPage=10" "$WORK/search-topics.json
     note "topics=Malaria top hit: $(jq -r '.results[0].title' "$WORK/search-topics.json")"
 fi
 
-section "Search API: no match is empty, a partial match is relaxed"
-# search-api.md: a query matching nothing comes back empty, while one where only
-# some words match comes back relaxed, flagged with closestMatches.
+section "Search API: what a match is"
+# search-api.md: a topic OWID doesn't cover comes back empty, but words that
+# match nothing are passed over, so hits don't prove the whole query matched.
 EMPTY="$WORK/search-empty.json"
 if fetch "$API?q=zzzzqqqx+qwertyuiop&hitsPerPage=5" "$EMPTY"; then
     jq_true "a query matching nothing succeeds rather than erroring" "$EMPTY" '.results | type == "array"'
     jq_eq "a query matching nothing returns no hits" "$EMPTY" '.nbHits' 0
-    jq_true "an empty response is not flagged with closestMatches" "$EMPTY" '.closestMatches != true'
 fi
-RELAXED="$WORK/search-relaxed.json"
-if fetch "$API?q=malaria+zzzzqqqx&hitsPerPage=5" "$RELAXED"; then
-    jq_true "a partly matching query still returns hits" "$RELAXED" '.nbHits > 0'
-    jq_eq "the relaxed response is flagged with closestMatches" "$RELAXED" '.closestMatches' true
-    jq_eq "a relaxed response is a single page" "$RELAXED" '.nbPages' 1
+if fetch "$API?q=pet+cats&hitsPerPage=5" "$WORK/search-uncovered.json"; then
+    jq_eq "a topic OWID doesn't cover returns no hits" "$WORK/search-uncovered.json" '.nbHits' 0
+fi
+PARTIAL="$WORK/search-partial.json"
+if fetch "$API?q=malaria+zzzzqqqx&hitsPerPage=5" "$PARTIAL"; then
+    jq_true "a word matching nothing is passed over: the malaria charts still come back" "$PARTIAL" \
+        '.nbHits > 0 and (.results[0].title | test("malaria"; "i"))'
+    none_match "no response is flagged with closestMatches" "$PARTIAL" '.' 'has("closestMatches")'
 fi
 
-section "Search API: words that are not the indicator narrow the search silently"
-# A year or a filler word has to match too, so it shrinks the result set to the
-# few charts that happen to contain it, without setting closestMatches. Compare
-# hit counts against the bare query rather than pinning numbers, which drift.
-CLEAN="$WORK/search-clean.json"
-YEAR="$WORK/search-year.json"
-FILLER="$WORK/search-filler.json"
-if fetch "$API?q=life+expectancy&hitsPerPage=5" "$CLEAN" &&
-    fetch "$API?q=life+expectancy+2020&hitsPerPage=5" "$YEAR"; then
-    clean_hits=$(jq -r '.nbHits' "$CLEAN")
-    year_hits=$(jq -r '.nbHits' "$YEAR")
-    note "life expectancy: $clean_hits hits; life expectancy 2020: $year_hits hits"
-    if [[ "$clean_hits" =~ ^[0-9]+$ && "$year_hits" =~ ^[0-9]+$ ]] && ((year_hits * 5 < clean_hits)); then
-        _pass "a year in q cuts the hits to under a fifth"
-    else
-        _fail "a year in q cuts the hits to under a fifth" "$year_hits vs $clean_hits"
-    fi
-    jq_true "the year-padded response is not flagged with closestMatches" "$YEAR" '.closestMatches != true'
-fi
+section "Search API: a country in q filters nothing and drops charts"
+# Compare hit counts against the bare query rather than pinning numbers, which drift.
 BARE="$WORK/search-bare.json"
-if fetch "$API?q=democracy&hitsPerPage=5" "$BARE" &&
-    fetch "$API?q=democracy+statistics&hitsPerPage=5" "$FILLER"; then
-    bare_top=$(jq -r '.results[0].url' "$BARE")
-    note "democracy: $(jq -r '.nbHits' "$BARE") hits, top $bare_top; democracy statistics: $(jq -r '.nbHits' "$FILLER") hits"
-    none_match "a filler word pushes the bare query's top chart out of the top five" "$FILLER" \
-        '.results[]' ".url == \"$bare_top\""
-    jq_true "the filler-padded response is not flagged with closestMatches" "$FILLER" '.closestMatches != true'
-    note "democracy statistics top hit: $(jq -r '.results[0].title' "$FILLER")"
+WITH_COUNTRY="$WORK/search-with-country.json"
+if fetch "$API?q=gdp&hitsPerPage=5" "$BARE" &&
+    fetch "$API?q=gdp+france&hitsPerPage=5" "$WITH_COUNTRY"; then
+    bare_hits=$(jq -r '.nbHits' "$BARE")
+    country_hits=$(jq -r '.nbHits' "$WITH_COUNTRY")
+    note "gdp: $bare_hits hits; gdp france: $country_hits hits"
+    if [[ "$bare_hits" =~ ^[0-9]+$ && "$country_hits" =~ ^[0-9]+$ ]] && ((country_hits * 2 < bare_hits)); then
+        _pass "a country in q cuts the hits to under half"
+    else
+        _fail "a country in q cuts the hits to under half" "$country_hits vs $bare_hits"
+    fi
+fi
+
+section "Search API: with a query, nbHits counts only the ranked results"
+RANKED="$WORK/search-ranked.json"
+if fetch "$API?q=population&hitsPerPage=20" "$RANKED"; then
+    jq_true "a broad query ranks at most 100 results" "$RANKED" '.nbHits <= 100'
+    last_page=$(jq -r '.nbPages' "$RANKED")
+    if [[ "$last_page" =~ ^[0-9]+$ ]] && fetch "$API?q=population&hitsPerPage=20&page=$last_page" "$WORK/search-past-end.json"; then
+        jq_eq "paging past nbPages returns nothing" "$WORK/search-past-end.json" '.results | length' 0
+    fi
+fi
+if fetch "$API?q=&hitsPerPage=5" "$WORK/search-browse.json"; then
+    jq_true "without a query, nbHits counts the whole index" "$WORK/search-browse.json" '.nbHits > 1000'
 fi
 
 section "Search API: page search"
@@ -182,11 +182,12 @@ note "observed tabs: $(printf '%s' "$observed_tabs" | tr '\n' ' ')"
 doc_contains "the reference lists every documented parameter" "$SEARCH_REF" '`pageTypes`'
 doc_contains "the reference warns that resultType is not a parameter" "$SEARCH_REF" 'resultType'
 doc_contains "the search reference points at /api/search" "$SEARCH_REF" 'ourworldindata\.org/api/search'
-doc_contains "the search reference documents the closestMatches fallback" "$SEARCH_REF" 'closestMatches'
-doc_contains "the search reference says a query matching nothing comes back empty" "$SEARCH_REF" 'matches nothing comes back'
+doc_contains "the search reference says a topic OWID doesn't cover comes back empty" "$SEARCH_REF" 'comes back empty'
+doc_contains "the search reference says unmatched words are passed over" "$SEARCH_REF" 'passed over'
+doc_contains "the search reference says nbHits with a query is not a chart count" "$SEARCH_REF" 'is not how many charts OWID has'
 doc_contains "the search reference documents the warnings field" "$SEARCH_REF" '`warnings`'
 doc_contains "the search reference says to keep years out of q" "$SEARCH_REF" 'Leave out years'
-doc_contains "the search reference says to keep filler words out of q" "$SEARCH_REF" 'Leave out words like data'
+doc_contains "the search reference says to put countries in countries=" "$SEARCH_REF" 'Put countries in `countries=`'
 
 # ---------------------------------------------------------------------------
 section "Chart data API: metadata"

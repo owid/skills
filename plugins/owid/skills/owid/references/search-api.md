@@ -1,7 +1,7 @@
 # Search API
 
-`GET https://ourworldindata.org/api/search` is the same Algolia-backed search
-that powers the search box on ourworldindata.org. It covers **charts**
+`GET https://ourworldindata.org/api/search` is the search behind the search box
+on ourworldindata.org. It covers **charts**
 (including individual explorer views and multi-dimensional chart views) and
 **pages** (articles, data insights, topic pages, and a few other page types).
 No authentication. Responses are JSON.
@@ -11,18 +11,12 @@ No authentication. Responses are JSON.
 Everything is a query string on that one URL. `type` chooses which of the two
 searches you get, and the two return different shapes, so decide that first.
 
-OWID phrases things the way the field does, so search its vocabulary rather than
-the user's: "death rate from malaria" rather than "people who died from malaria",
-"literacy" rather than "people who can read", "GDP per capita" rather than
-"average income". Results come back by relevance and the right chart is almost
-always on the first page; if the top hits are wrong, change a term rather than
-paging deeper.
+The search matches meaning as well as words, so the user's own phrasing works ("people who can read" finds the literacy charts) and typos are tolerated. Results come back ranked by relevance, and the right chart is almost always on the first page; if the top hits are wrong, change a term rather than paging deeper.
 
-Put only the indicator in `q`. Every word must match, so an extra one silently narrows the results to charts that happen to contain it, without setting `closestMatches`: `democracy statistics` returns charts on schooling and earnings.
+Put the indicator in `q` and nothing else. A country or a year there filters nothing, since charts cover many of both; it only lowers how well every chart scores, and charts that score low are dropped (`gdp france` returns a tenth of the charts `gdp` does).
 
-- **Leave out years.** Pick them with `time=` on the data endpoint.
-- **Leave out words like data, statistics, metrics, indicators, rates and trends.**
 - **Put countries in `countries=`**, which filters without touching the ranking.
+- **Leave out years.** Pick them with `time=` on the data endpoint.
 
 ## Parameters
 
@@ -40,8 +34,8 @@ Put only the indicator in `q`. Every word must match, so an extra one silently n
 ## What a chart search returns
 
 The envelope holds `query`, `results`, `nbHits`, `page`, `nbPages` and
-`hitsPerPage`, plus `closestMatches` when the query had to be relaxed and
-`warnings` when the request carried a parameter the API does not read.
+`hitsPerPage`, plus `warnings` when the request carried a parameter the API does
+not read.
 
 Each hit:
 
@@ -71,7 +65,7 @@ image unless the user asked for those, or said where they are going.
 A different envelope: `query`, `results`, `nbHits`, and then `offset` and
 `length` where the chart search has `page` and `nbPages`. There is no `nbPages`
 to page against, so keep going until `offset + length >= nbHits`.
-`closestMatches` and `warnings` appear here too.
+`warnings` appears here too.
 
 Each hit:
 
@@ -149,6 +143,7 @@ below; a name not in this table is not embeddable that way.
 | `StackedBar` | `stacked-bar` |
 | `StackedDiscreteBar` | `stacked-discrete-bar` |
 | `Dumbbell` | `dumbbell` |
+| `Swimlane` | `swimlane` |
 
 Other view parameters (`country=USA~GBR`, `time=2000..2020`, `time=2015`) can be
 appended too. Images and embeds honour them as they stand; on the `.csv` endpoint
@@ -157,11 +152,9 @@ ignore `country=` — see [data-api.md](data-api.md).
 
 ## Silent failures
 
-**A non-empty response is not a match.** A query that matches nothing comes back
-empty; a query where only some of the words match comes back with a few loosely
-related hits and `closestMatches: true` (a boolean, not a list). Read it, and
-judge the titles rather than `nbHits` — on a relaxed response `nbHits` counts
-only what came back, and paging further gets you nothing.
+**A non-empty response is not a match.** A query on something OWID doesn't cover comes back empty ("pet cats" returns nothing). But words that match nothing are passed over rather than rejected (`malaria zzzzqqqx` returns the malaria charts), so hits don't prove every part of the question was understood. Judge the titles.
+
+**With a query, `nbHits` is not how many charts OWID has.** A search ranks at most 100 results and keeps those that score well against the best one, and `nbHits` counts only those, so do not tell the user "OWID has 85 charts on GDP". Paging past `nbPages` returns nothing more. Without a query, `nbHits` counts the whole index.
 
 **A misspelt parameter is ignored, not rejected.** A parameter the API does not
 read still gets a 200, with that parameter dropped, so `topic=Malaria` for
