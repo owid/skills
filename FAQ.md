@@ -44,10 +44,6 @@ versions of the box want the whole link rather than the short name.
 
 In the Claude app, open **Customize → Plugins**, find **Our World in Data** and uninstall it. If you added the `owid/skills` marketplace, removing the marketplace takes the plugin with it. In the ChatGPT app the same applies under **Settings → Plugins**. If you uploaded the skill yourself, it is under **Customize → Skills** instead.
 
-### I see Our World in Data twice
-
-You have it from more than one place: Claude's plugin directory, the `owid/skills` marketplace, a copy your organization shares, or a zip you uploaded yourself. They are the same skill, and two copies compete for the same questions. Keep the directory one and remove the others, as above.
-
 ### Does Our World in Data see what I ask?
 
 We see what any website sees: which pages and files were requested. Every
