@@ -13,7 +13,7 @@ searches you get, and the two return different shapes, so decide that first.
 
 The search matches meaning as well as words, so the user's own phrasing works ("people who can read" finds the literacy charts) and typos are tolerated. Results come back ranked by relevance, and the right chart is almost always on the first page; if the top hits are wrong, change a term rather than paging deeper.
 
-Put the indicator in `q` and nothing else. A country or a year there filters nothing, since charts cover many of both; it only lowers how well every chart scores, and charts that score low are dropped (`gdp france` returns a tenth of the charts `gdp` does).
+Put the indicator in `q` and nothing else. A country or a year there filters nothing, since charts cover many of both; it lowers how well charts score, which worsens the ranking and drops the charts that score low (`gdp france` returns a tenth of the charts `gdp` does, and `population nigeria` no longer puts the `population` chart first).
 
 - **Put countries in `countries=`**, which filters without touching the ranking.
 - **Leave out years.** Pick them with `time=` on the data endpoint.
@@ -152,9 +152,9 @@ ignore `country=` — see [data-api.md](data-api.md).
 
 ## Silent failures
 
-**A non-empty response is not a match.** A query on something OWID doesn't cover comes back empty ("pet cats" returns nothing). But words that match nothing are passed over rather than rejected (`malaria zzzzqqqx` returns the malaria charts), so hits don't prove every part of the question was understood. Judge the titles.
+**A non-empty response is not a match.** A query on something OWID doesn't cover comes back empty (a chart search for "pet cats" returns nothing). But words that match nothing are passed over rather than rejected (`malaria zzzzqqqx` returns the malaria charts), so hits don't prove every part of the question was understood. Judge the titles.
 
-**With a query, `nbHits` is not how many charts OWID has.** A search ranks at most 100 results and keeps those that score well against the best one, and `nbHits` counts only those, so do not tell the user "OWID has 85 charts on GDP". Paging past `nbPages` returns nothing more. Without a query, `nbHits` counts the whole index.
+**With a query, `nbHits` is not how many charts OWID has.** A search ranks at most 100 results and keeps those that score well against the best one, and `nbHits` counts only those, so do not tell the user "OWID has 85 charts on GDP". Paging past `nbPages` returns nothing more. Without a query, `nbHits` counts the whole index, though paging stops at the 1000th result.
 
 **A misspelt parameter is ignored, not rejected.** A parameter the API does not
 read still gets a 200, with that parameter dropped, so `topic=Malaria` for
