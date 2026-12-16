@@ -47,11 +47,13 @@ What each app needs:
 
 | Your app | How |
 |---|---|
-| Claude app (paid plan) | In the plugin settings, add a marketplace from `owid/skills`, then install **Our World in Data** |
+| Claude app (paid plan) | Open **Plugins**, search for **Our World in Data** and click **Add** ([listing](https://claude.ai/plugins/id/38600adf-ea92-4eb2-a51a-b94d48f3af41%40anthropic-plugin-directory)) |
 | ChatGPT app | In the plugin settings, add a marketplace from `owid/skills`, then install **Our World in Data** |
-| Claude Code | `/plugin marketplace add owid/skills`, then `/plugin install owid@owid-skills`, then turn on auto-update for `owid-skills` under **Marketplaces** in `/plugin` |
+| Claude Code | `/plugin install our-world-in-data@anthropic-plugin-directory` |
 | Codex | `codex plugin marketplace add owid/skills`, then `codex plugin add owid@owid-skills` |
 | Anything else | `npx skills add owid/skills`, or copy the [`plugins/owid/skills/owid/`](plugins/owid/skills/owid/) folder into your agent's skills directory |
+
+The Claude rows install from [Claude's plugin directory](https://claude.ai/plugins), which serves the version Anthropic has reviewed. Adding the `owid/skills` marketplace instead (`/plugin marketplace add owid/skills`, then `/plugin install owid@owid-skills`) gets every change on `main` the moment it lands. Pick one: with both, the skill is installed twice, once as `our-world-in-data` and once as `owid`.
 
 None of them needs an Our World in Data account or a GitHub account. Start a new
 chat afterwards: plugins only apply to conversations that begin after installing.
@@ -68,11 +70,7 @@ Group for Child Mortality Estimation** as the source, not "Our World in Data". A
 assistant without the skill will say so; one that has it but didn't fetch anything
 will summarise or invent the numbers. If that happens, see the [FAQ](FAQ.md).
 
-**Updating.** There are no version numbers: we change the skill in place. Update it
-where you installed it: reinstall it in the apps, run `claude plugin update
-owid@owid-skills` in Claude Code (or turn on auto-update for the `owid-skills`
-marketplace in `/plugin`), `codex plugin marketplace upgrade owid-skills` in Codex,
-or `npx skills update` for the `skills` CLI.
+**Updating.** There are no version numbers: we change the skill in place. Update it where you installed it: reinstall it in the apps, run `claude plugin update our-world-in-data@anthropic-plugin-directory` in Claude Code (or `claude plugin update owid@owid-skills` if you added the marketplace, or turn on auto-update for `owid-skills` under **Marketplaces** in `/plugin`), `codex plugin marketplace upgrade owid-skills` in Codex, or `npx skills update` for the `skills` CLI.
 
 ## License
 
