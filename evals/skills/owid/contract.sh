@@ -26,6 +26,7 @@ if fetch "$API?q=life+expectancy&hitsPerPage=5" "$COMMON"; then
     jq_true "hitsPerPage caps the result count" "$COMMON" '(.results | length) <= 5'
     jq_eq "page is 0-indexed by default" "$COMMON" '.page' 0
     jq_eq "query is echoed back" "$COMMON" '.query' 'life expectancy'
+    none_match "closestMatches is not set on an ordinary response" "$COMMON" '.' 'has("closestMatches")'
 fi
 
 section "Search API: pagination and limits"
@@ -96,18 +97,18 @@ EMPTY="$WORK/search-empty.json"
 if fetch "$API?q=zzzzqqqx+qwertyuiop&hitsPerPage=5" "$EMPTY"; then
     jq_true "a query matching nothing succeeds rather than erroring" "$EMPTY" '.results | type == "array"'
     jq_eq "a query matching nothing returns no hits" "$EMPTY" '.nbHits' 0
+    none_match "closestMatches is not set on an empty response" "$EMPTY" '.' 'has("closestMatches")'
 fi
-if fetch "$API?q=pet+cats&hitsPerPage=5" "$WORK/search-uncovered.json"; then
-    jq_eq "a topic OWID doesn't cover returns no hits" "$WORK/search-uncovered.json" '.nbHits' 0
+UNCOVERED="$WORK/search-uncovered.json"
+if fetch "$API?q=pet+cats&hitsPerPage=5" "$UNCOVERED"; then
+    jq_eq "a topic OWID doesn't cover returns no hits" "$UNCOVERED" '.nbHits' 0
 fi
 PARTIAL="$WORK/search-partial.json"
 if fetch "$API?q=malaria+zzzzqqqx&hitsPerPage=5" "$PARTIAL"; then
     jq_true "a word matching nothing is passed over: the malaria charts still come back" "$PARTIAL" \
         '.nbHits > 0 and (.results[0].title | test("malaria"; "i"))'
+    none_match "closestMatches is not set when a word was passed over" "$PARTIAL" '.' 'has("closestMatches")'
 fi
-for response in "$COMMON" "$EMPTY" "$PARTIAL"; do
-    [[ -s "$response" ]] && none_match "closestMatches is never set ($(basename "$response"))" "$response" '.' 'has("closestMatches")'
-done
 
 section "Search API: the user's phrasing and typos work"
 if fetch "$API?q=people+who+can+read&hitsPerPage=5" "$WORK/search-paraphrase.json"; then
@@ -154,7 +155,8 @@ if fetch "$API?q=population&hitsPerPage=3" "$POP_BARE" &&
     fetch "$API?q=population+nigeria&hitsPerPage=3" "$POP_COUNTRY"; then
     pop_top=$(jq -r '.results[0].url' "$POP_BARE")
     note "population top: $pop_top; population nigeria top: $(jq -r '.results[0].url' "$POP_COUNTRY")"
-    jq_true "a country in q changes the top chart: population nigeria" "$POP_COUNTRY" ".results[0].url != \"$pop_top\""
+    jq_true "a country in q changes the top chart: population nigeria" "$POP_COUNTRY" \
+        "(.results | length) > 0 and \"$pop_top\" != \"null\" and .results[0].url != \"$pop_top\""
 fi
 
 section "Search API: with a query, nbHits counts only the ranked results"
@@ -170,7 +172,11 @@ if fetch "$API?q=&hitsPerPage=5" "$WORK/search-browse.json"; then
     jq_true "without a query, nbHits counts the whole index" "$WORK/search-browse.json" '.nbHits > 1000'
 fi
 if fetch "$API?q=&hitsPerPage=100&page=10" "$WORK/search-browse-deep.json"; then
-    jq_eq "a browse pages no further than the 1000th result" "$WORK/search-browse-deep.json" '.results | length' 0
+    jq_eq "a chart browse pages no further than the 1000th result" "$WORK/search-browse-deep.json" '.results | length' 0
+fi
+if fetch "$API?q=&type=pages&pageTypes=article,data-insight,topic-page,about-page&hitsPerPage=100&page=10" "$WORK/search-pages-deep.json"; then
+    jq_true "a page browse can hold more than 1000 hits" "$WORK/search-pages-deep.json" '.nbHits > 1000'
+    jq_eq "a page browse pages no further than the 1000th result" "$WORK/search-pages-deep.json" '.results | length' 0
 fi
 
 section "Search API: page search"
@@ -189,20 +195,13 @@ if fetch "$API?q=malaria&type=pages&pageTypes=data-insight&hitsPerPage=5" "$WORK
     jq_true "pageTypes=data-insight returns only data insights" "$WORK/search-insights.json" \
         '(.results | length) > 0 and ([.results[].type] | unique == ["data-insight"])'
 fi
-# search-api.md: a search for an author's name misses most of their pages, so the
-# recipe browses with an empty q and filters on authors instead.
+# search-api.md: a search for an author's name returns mostly other people's
+# pages, so the recipe browses with an empty q and filters on authors instead.
 BY_NAME="$WORK/search-author-name.json"
-BROWSE="$WORK/search-author-browse.json"
-if fetch "$API?q=Hannah+Ritchie&type=pages&pageTypes=article,data-insight&hitsPerPage=100" "$BY_NAME" &&
-    fetch "$API?q=&type=pages&pageTypes=article,data-insight&hitsPerPage=100" "$BROWSE"; then
-    by_name=$(jq -r '[.results[] | select((.authors // []) | index("Hannah Ritchie"))] | length' "$BY_NAME")
-    by_browse=$(jq -r '[.results[] | select((.authors // []) | index("Hannah Ritchie"))] | length' "$BROWSE")
-    note "pages by Hannah Ritchie: $by_name from a name search, $by_browse on the first browse page"
-    if [[ "$by_name" =~ ^[0-9]+$ && "$by_browse" =~ ^[0-9]+$ ]] && ((by_name < by_browse)); then
-        _pass "browsing finds more of an author's pages than searching for the name"
-    else
-        _fail "browsing finds more of an author's pages than searching for the name" "$by_name vs $by_browse"
-    fi
+if fetch "$API?q=Hannah+Ritchie&type=pages&pageTypes=article,data-insight&hitsPerPage=100" "$BY_NAME"; then
+    note "q=Hannah Ritchie: $(jq -r '[.results[] | select((.authors // []) | index("Hannah Ritchie"))] | length' "$BY_NAME") of $(jq -r '.results | length' "$BY_NAME") hits are hers"
+    jq_true "a search for an author's name returns mostly other people's pages" "$BY_NAME" \
+        '(.results | length) > 0 and ([.results[] | select((.authors // []) | index("Hannah Ritchie"))] | length) * 2 < (.results | length)'
 fi
 # The 400 for an unknown pageTypes value lists the valid ones, which makes it
 # the authoritative source for the list in the reference.
@@ -241,7 +240,9 @@ doc_contains "the search reference documents the warnings field" "$SEARCH_REF" '
 doc_contains "the search reference says the user's phrasing works" "$SEARCH_REF" "user's own phrasing works"
 doc_contains "the search reference says typos are tolerated" "$SEARCH_REF" 'typos are tolerated'
 doc_contains "the search reference browses pages to list an author's writing" "$SEARCH_REF" 'leave `q` empty'
+doc_contains "the search reference says to split a page browse over 1000 hits" "$SEARCH_REF" 'browse one page type at a time'
 doc_contains "the search reference says a browse stops at the 1000th result" "$SEARCH_REF" '1000th result'
+doc_contains "the search reference says a country in q changes the top chart" "$SEARCH_REF" 'population nigeria'
 doc_contains "the search reference says to keep years out of q" "$SEARCH_REF" 'Leave out years'
 doc_contains "the search reference says to put countries in countries=" "$SEARCH_REF" 'Put countries in `countries=`'
 

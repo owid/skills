@@ -20,7 +20,7 @@ Put the indicator in `q` and nothing else. A country or a year there filters not
 |---|---|---|---|---|
 | `q` | both | free text | `""` | Matches meaning as well as words. An empty query returns a browse list in the index's own order, which is not documented — do not describe it to the user as the most popular charts. |
 | `type` | both | `charts`, `pages` | `charts` | Anything else is a 400. Note: `resultType` is **not** a parameter here. It is ignored, and `warnings` in the response names it and points you to `type`. |
-| `page` | both | 0..1000 | `0` | 0-indexed. |
+| `page` | both | 0..1000 | `0` | 0-indexed. Results stop at the 1000th (`page` × `hitsPerPage`), so later pages are empty. |
 | `hitsPerPage` | both | 1..100 | `20` | Over 100 is a 400. |
 | `countries` | charts | entity names joined with `~` | | Keep only charts with data for these countries, e.g. `countries=Kenya~Chad`. It removes hits, it does not reorder them. Names as OWID spells them, **not** ISO codes — a code or a misspelling gives a 200 with `nbHits: 0`, which looks exactly like "no chart covers this"; check the spelling against `availableEntities` on an unfiltered search. Note this is `countries` here and `country` on the data endpoint, which does take codes. |
 | `requireAllCountries` | charts | `true`, `false` | `false` | With `countries`, keep only charts that have data for **all** of them. |
