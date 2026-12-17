@@ -47,7 +47,7 @@ What each app needs:
 
 | Your app | How |
 |---|---|
-| Claude app (paid plan) | Open **Plugins**, search for **Our World in Data** and click **Add** ([listing](https://claude.ai/plugins/id/38600adf-ea92-4eb2-a51a-b94d48f3af41%40anthropic-plugin-directory)) |
+| Claude app | Open **Plugins**, search for **Our World in Data** and click **Add** ([listing](https://claude.ai/plugins/id/38600adf-ea92-4eb2-a51a-b94d48f3af41%40anthropic-plugin-directory)) |
 | ChatGPT app | Open **Plugins**, search for **Our World in Data** and click **Connect** ([listing](https://chatgpt.com/plugins/plugins_6abe0d034d188191afa2884666dc42a3)) |
 | Claude Code | `/plugin install our-world-in-data@anthropic-plugin-directory` |
 | Codex | `codex plugin marketplace add owid/skills`, then `codex plugin add owid@owid-skills` |
