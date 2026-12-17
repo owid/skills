@@ -48,12 +48,14 @@ What each app needs:
 | Your app | How |
 |---|---|
 | Claude app (paid plan) | Open **Plugins**, search for **Our World in Data** and click **Add** ([listing](https://claude.ai/plugins/id/38600adf-ea92-4eb2-a51a-b94d48f3af41%40anthropic-plugin-directory)) |
-| ChatGPT app | In the plugin settings, add a marketplace from `owid/skills`, then install **Our World in Data** |
+| ChatGPT app | Open **Plugins**, search for **Our World in Data** and click **Connect** ([listing](https://chatgpt.com/plugins/plugins_6abe0d034d188191afa2884666dc42a3)) |
 | Claude Code | `/plugin install our-world-in-data@anthropic-plugin-directory` |
 | Codex | `codex plugin marketplace add owid/skills`, then `codex plugin add owid@owid-skills` |
 | Anything else | `npx skills add owid/skills`, or copy the [`plugins/owid/skills/owid/`](plugins/owid/skills/owid/) folder into your agent's skills directory |
 
 The Claude rows install from [Claude's plugin directory](https://claude.ai/plugins), which serves the version Anthropic has reviewed. Adding the `owid/skills` marketplace instead (`/plugin marketplace add owid/skills`, then `/plugin install owid@owid-skills`) gets every change on `main` the moment it lands. Pick one: with both, the skill is installed twice, once as `our-world-in-data` and once as `owid`.
+
+The ChatGPT row installs from OpenAI's Plugins directory, which serves the version we last submitted there. Adding the `owid/skills` marketplace in the plugin settings instead, then installing **Our World in Data**, gets every change on `main`.
 
 None of them needs an Our World in Data account or a GitHub account. Start a new
 chat afterwards: plugins only apply to conversations that begin after installing.
