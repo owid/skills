@@ -23,16 +23,15 @@ skill to…*. That tells you whether the skill is missing or was simply not pick
 
 ### I can't find Plugins in my settings
 
-Plugins need a paid Claude plan — Pro, Max, Team or Enterprise. So do skills, so
-there is no free route into the Claude app. If you do have a paid plan and still
-can't see it, the menu may have been renamed: look for **Settings**, then anything
-called **Plugins**, **Extensions** or **Add-ons**.
+Plugins are on every Claude plan, Free included, and ChatGPT's Free plan has
+them too. If you still can't see them, the menu may have been renamed: look for
+**Settings**, then anything called **Plugins**, **Extensions** or **Add-ons**.
 
 ### Does this cost anything?
 
 Not on our side. The skill is free, there is nothing to sign up for, and you don't
-need an Our World in Data account or a key of any kind. You do need a paid plan
-from Anthropic or OpenAI to use plugins in their apps at all.
+need an Our World in Data account or a key of any kind. Claude and ChatGPT both
+include plugins on their free plans.
 
 ### I typed `owid/skills` and it said it couldn't find it
 
