@@ -504,12 +504,17 @@ section "Data format: the shapes the Code column comes in"
 if fetch "$GRAPHER/share-of-population-in-extreme-poverty.csv?csvType=full" "$WORK/codes.csv"; then
     csv_column_matches "every Code is ISO alpha-3, a PREFIX_ code, or empty" \
         "$WORK/codes.csv" Code '^([A-Z]{3}|[A-Z]+_[A-Z0-9_]+)?$'
-    for prefix in OWID_ UN_ WB_; do
+    for prefix in OWID_ WB_; do
         ok "the Code column carries $prefix codes" \
             grep -q ",$prefix" "$WORK/codes.csv"
     done
     ok "some entities have an empty Code" \
         grep -qE '^[^,]+,,' "$WORK/codes.csv"
+fi
+# UN regions are only on charts that show them; population is one.
+if fetch "$GRAPHER/population.csv?csvType=full" "$WORK/codes-un.csv"; then
+    ok "the Code column carries UN_ codes" \
+        grep -q ",UN_" "$WORK/codes-un.csv"
 fi
 # A chart from a different corner of the catalogue, carrying other families.
 if fetch "$GRAPHER/cross-country-literacy-rates.csv?csvType=full" "$WORK/codes2.csv"; then
