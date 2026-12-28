@@ -53,7 +53,7 @@ What each app needs:
 | Codex | `codex plugin marketplace add owid/skills`, then `codex plugin add owid@owid-skills` |
 | Anything else | `npx skills add owid/skills`, or copy the [`plugins/owid/skills/owid/`](plugins/owid/skills/owid/) folder into your agent's skills directory |
 
-The Claude rows install from [Claude's plugin directory](https://claude.ai/plugins), which serves the version Anthropic has reviewed. Adding the `owid/skills` marketplace instead (`/plugin marketplace add owid/skills`, then `/plugin install owid@owid-skills`) gets every change on `main` the moment it lands. Pick one: with both, the skill is installed twice, once as `our-world-in-data` and once as `owid`.
+The Claude rows install from [Claude's plugin directory](https://claude.ai/plugins), which can lag behind `main`. Adding the `owid/skills` marketplace instead (`/plugin marketplace add owid/skills`, then `/plugin install owid@owid-skills`) gets every change on `main` the moment it lands. Pick one: with both, the skill is installed twice, once as `our-world-in-data` and once as `owid`.
 
 The ChatGPT row installs from OpenAI's Plugins directory, which serves the version we last submitted there. Adding the `owid/skills` marketplace in the plugin settings instead, then installing **Our World in Data**, gets every change on `main`.
 
